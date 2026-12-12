@@ -15,11 +15,18 @@ WS_EX_TOOLWINDOW = 0x00000080
 PANEL_WIDTH = 940
 PANEL_HEIGHT = 640
 HISTORY_LIMIT = 10
+SUBTITLE_LINES = 3
 GRIP = 5
 MIN_WIDTH = 520
 MIN_HEIGHT = 360
 WINDOW_ALPHA = 1.0
 TRANSPARENT_KEY = "#010101"
+OUTLINE_COLOR = "#000000"
+OUTLINE_RADIUS = 2
+ORIGINAL_OUTLINE_RADIUS = 1
+TEXT_PAD_X = 18
+TEXT_PAD_Y = 14
+LINE_GAP = 8
 
 
 class SubtitleOverlay:
@@ -122,46 +129,14 @@ class SubtitleOverlay:
         self._chat_area = tk.Frame(self.root, bg=TRANSPARENT_KEY)
         self._chat_area.pack(fill="both", expand=True)
 
-        self.chat = tk.Text(
+        self.chat = tk.Canvas(
             self._chat_area,
             bg=TRANSPARENT_KEY,
-            fg=theme.TEXT,
-            relief="flat",
-            borderwidth=0,
-            padx=18,
-            pady=14,
-            wrap="word",
-            cursor="arrow",
-            state="disabled",
-            insertwidth=0,
-            selectbackground=theme.BUBBLE,
+            highlightthickness=0,
+            bd=0,
         )
         self.chat.pack(side="left", fill="both", expand=True)
-
-        self.chat.tag_configure(
-            "original",
-            foreground=theme.MUTED,
-            lmargin1=4,
-            lmargin2=4,
-            spacing1=10,
-            spacing3=2,
-        )
-        self.chat.tag_configure(
-            "chinese",
-            foreground=theme.TEXT,
-            lmargin1=10,
-            lmargin2=10,
-            rmargin=10,
-            spacing1=6,
-            spacing3=6,
-        )
-        self.chat.tag_configure(
-            "waiting",
-            foreground=theme.MUTED,
-            justify="center",
-            font=(theme.CJK_FONT, 13),
-            spacing1=24,
-        )
+        self.chat.bind("<Configure>", lambda _: self._render())
 
         for widget in (header, self.header, self.hint, self.status_dot, self.chat):
             widget.bind("<Button-1>", self._start_drag)
@@ -284,23 +259,58 @@ class SubtitleOverlay:
         self.history.clear()
         self._render()
 
+    def _outline_offsets(self, radius: int) -> list[tuple[int, int]]:
+        """回傳半徑內所有需要畫黑色外框的偏移量（不含中心點）。"""
+        return [
+            (dx, dy)
+            for dx in range(-radius, radius + 1)
+            for dy in range(-radius, radius + 1)
+            if (dx, dy) != (0, 0) and dx * dx + dy * dy <= radius * radius
+        ]
+
+    def _draw_outlined(self, x, y, text, font, fill, radius, anchor, width):
+        """先用黑色在周圍偏移繪製當作外框，再疊上主文字。回傳主文字的邊界框。"""
+        for dx, dy in self._outline_offsets(radius):
+            self.chat.create_text(
+                x + dx, y + dy, text=text, font=font, fill=OUTLINE_COLOR,
+                anchor=anchor, width=width, justify="left",
+            )
+        item = self.chat.create_text(
+            x, y, text=text, font=font, fill=fill,
+            anchor=anchor, width=width, justify="left",
+        )
+        return self.chat.bbox(item)
+
     def _render(self) -> None:
         size = self.font_size.get()
-        self.chat.tag_configure("original", font=(theme.UI_FONT, max(10, size - 13)))
-        self.chat.tag_configure("chinese", font=(theme.CJK_FONT, size, "bold"))
-        self.chat.config(state="normal")
-        self.chat.delete("1.0", "end")
+        self.chat.delete("all")
+        canvas_w = self.chat.winfo_width()
+        canvas_h = self.chat.winfo_height()
+        width = max(1, canvas_w - TEXT_PAD_X * 2)
 
         if not self.history:
-            self.chat.insert("end", "等待影片聲音…", "waiting")
-        else:
-            for original, chinese in self.history:
-                if self.show_original.get() and original:
-                    self.chat.insert("end", f"{original}\n", "original")
-                self.chat.insert("end", f" {chinese or original} \n", "chinese")
+            self._draw_outlined(
+                canvas_w // 2, canvas_h // 2, "等待影片聲音…", (theme.CJK_FONT, 13),
+                theme.MUTED, OUTLINE_RADIUS, "center", width,
+            )
+            return
 
-        self.chat.config(state="disabled")
-        self.chat.see("end")
+        bottom = canvas_h - TEXT_PAD_Y
+        recent = list(self.history)[-SUBTITLE_LINES:]
+        for original, chinese in reversed(recent):
+            if bottom < 0:
+                break
+            box = self._draw_outlined(
+                TEXT_PAD_X, bottom, chinese or original, (theme.CJK_FONT, size, "bold"),
+                theme.TEXT, OUTLINE_RADIUS, "sw", width,
+            )
+            bottom = box[1] - LINE_GAP
+            if self.show_original.get() and original:
+                box = self._draw_outlined(
+                    TEXT_PAD_X, bottom, original, (theme.UI_FONT, max(10, size - 13)),
+                    theme.MUTED, ORIGINAL_OUTLINE_RADIUS, "sw", width,
+                )
+                bottom = box[1] - LINE_GAP
 
     def _poll(self) -> None:
         changed = False
