@@ -26,7 +26,7 @@ ollama pull qwen3:8b
 - 第一次下載 Ollama 與 Whisper 模型時需要網路；完成後上下文翻譯在本機執行
 
 ```powershell
-cd "<local-path>"
+cd Live-translation
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
@@ -35,7 +35,7 @@ python main.py
 
 1. 在同一個聊天視窗下方選「你正在出聲的喇叭」
 2. 模型建議先用 `base`；要更準再改 `small` / `medium`（會比較慢）
-3. 來源語言不確定就用 `auto`
+3. 來源語言不確定就選「自動」；看日語影片可改成「日語」讓辨識更穩
 4. 按「開始翻譯」，再開影片（聲音走系統喇叭，不要只走耳機且選錯裝置）
 5. 聊天區保留最近 10 組內容；灰字是原文、白字是翻譯，取消「同時顯示原文」可只看翻譯
 6. 按住標題列即可拖曳整個視窗

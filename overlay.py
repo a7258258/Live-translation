@@ -15,6 +15,9 @@ WS_EX_TOOLWINDOW = 0x00000080
 PANEL_WIDTH = 940
 PANEL_HEIGHT = 640
 HISTORY_LIMIT = 10
+GRIP = 5
+MIN_WIDTH = 520
+MIN_HEIGHT = 360
 
 
 class SubtitleOverlay:
@@ -80,7 +83,7 @@ class SubtitleOverlay:
 
         self.hint = tk.Label(
             header,
-            text="按住標題列拖曳",
+            text="按住標題列拖曳 · 邊緣可縮放",
             fg=theme.MUTED,
             bg=theme.HEADER,
             font=(theme.UI_FONT, 9),
@@ -157,12 +160,59 @@ class SubtitleOverlay:
             widget.bind("<Button-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._on_drag)
 
+        self._build_grips()
         self.root.update_idletasks()
         self._apply_window_style()
         self.show_original.trace_add("write", lambda *_: self._render())
         self.font_size.trace_add("write", lambda *_: self._render())
         self._render()
         self._poll()
+
+    def _build_grips(self) -> None:
+        """視窗四邊與四角鋪上細長的抓取條，滑過會變成縮放游標。"""
+        specs = (
+            ("n", {"relx": 0, "rely": 0, "relwidth": 1, "height": GRIP, "anchor": "nw"}, "size_ns"),
+            ("s", {"relx": 0, "rely": 1, "relwidth": 1, "height": GRIP, "anchor": "sw"}, "size_ns"),
+            ("w", {"relx": 0, "rely": 0, "relheight": 1, "width": GRIP, "anchor": "nw"}, "size_we"),
+            ("e", {"relx": 1, "rely": 0, "relheight": 1, "width": GRIP, "anchor": "ne"}, "size_we"),
+            ("nw", {"relx": 0, "rely": 0, "width": GRIP * 3, "height": GRIP * 3, "anchor": "nw"}, "size_nw_se"),
+            ("ne", {"relx": 1, "rely": 0, "width": GRIP * 3, "height": GRIP * 3, "anchor": "ne"}, "size_ne_sw"),
+            ("sw", {"relx": 0, "rely": 1, "width": GRIP * 3, "height": GRIP * 3, "anchor": "sw"}, "size_ne_sw"),
+            ("se", {"relx": 1, "rely": 1, "width": GRIP * 3, "height": GRIP * 3, "anchor": "se"}, "size_nw_se"),
+        )
+        for edge, place_args, cursor in specs:
+            grip = tk.Frame(self.root, bg=theme.BORDER, cursor=cursor)
+            grip.place(**place_args)
+            grip.bind("<Button-1>", lambda event, e=edge: self._start_resize(event, e))
+            grip.bind("<B1-Motion>", self._on_resize)
+
+    def _start_resize(self, event, edge: str) -> None:
+        self._resize_edge = edge
+        self._resize_geom = (
+            self.root.winfo_x(),
+            self.root.winfo_y(),
+            self.root.winfo_width(),
+            self.root.winfo_height(),
+        )
+        self._resize_ptr = (event.x_root, event.y_root)
+
+    def _on_resize(self, event) -> None:
+        x, y, width, height = self._resize_geom
+        dx = event.x_root - self._resize_ptr[0]
+        dy = event.y_root - self._resize_ptr[1]
+        if "e" in self._resize_edge:
+            width = max(MIN_WIDTH, width + dx)
+        if "w" in self._resize_edge:
+            new_width = max(MIN_WIDTH, width - dx)
+            x += width - new_width
+            width = new_width
+        if "s" in self._resize_edge:
+            height = max(MIN_HEIGHT, height + dy)
+        if "n" in self._resize_edge:
+            new_height = max(MIN_HEIGHT, height - dy)
+            y += height - new_height
+            height = new_height
+        self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def _apply_window_style(self) -> None:
         inner = self.root.winfo_id()

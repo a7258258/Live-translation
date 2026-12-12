@@ -13,6 +13,18 @@ from audio_capture import LoopbackCapture, list_speakers
 from engine import TranslateEngine
 from overlay import SubtitleOverlay
 
+# 畫面顯示名稱 → Whisper 語言代碼；「自動」傳 None 讓 Whisper 自己偵測。
+SOURCE_LANGUAGES = {
+    "自動": None,
+    "英語": "en",
+    "日語": "ja",
+    "韓語": "ko",
+    "中文": "zh",
+    "西語": "es",
+    "法語": "fr",
+    "德語": "de",
+}
+
 
 class App:
     def __init__(self, root: tk.Tk):
@@ -28,7 +40,7 @@ class App:
         self.running = False
 
         self.model_size = tk.StringVar(value="base")
-        self.language = tk.StringVar(value="auto")
+        self.language = tk.StringVar(value="自動")
         self.font_size = tk.IntVar(value=28)
         self.font_label = tk.StringVar(value="28")
         self.font_size.trace_add("write", lambda *_: self.font_label.set(str(self.font_size.get())))
@@ -70,13 +82,13 @@ class App:
             width=9,
             style="Dark.TCombobox",
         ).pack(side="left", padx=(10, 18))
-        ttk.Label(row, text="語言", style="Dark.TLabel").pack(side="left")
+        ttk.Label(row, text="來源語言", style="Dark.TLabel").pack(side="left")
         ttk.Combobox(
             row,
             textvariable=self.language,
-            values=["auto", "en", "ja", "ko", "zh", "es", "fr", "de"],
+            values=list(SOURCE_LANGUAGES.keys()),
             state="readonly",
-            width=7,
+            width=6,
             style="Dark.TCombobox",
         ).pack(side="left", padx=(10, 18))
         ttk.Label(row, text="字體", style="Dark.TLabel").pack(side="left")
@@ -130,8 +142,7 @@ class App:
         self.overlay.clear()
         self._clear_queue(self.audio_queue)
         self._clear_queue(self.text_queue)
-        lang = self.language.get()
-        source = None if lang == "auto" else lang
+        source = SOURCE_LANGUAGES.get(self.language.get())
         self.status.set("正在檢查 Ollama 並載入 Whisper 模型，請稍候…")
         self.root.update_idletasks()
         try:
