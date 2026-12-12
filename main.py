@@ -44,6 +44,8 @@ class App:
         self.font_size = tk.IntVar(value=28)
         self.font_label = tk.StringVar(value="28")
         self.font_size.trace_add("write", lambda *_: self.font_label.set(str(self.font_size.get())))
+        self.alpha = tk.DoubleVar(value=1.0)
+        self.alpha_label = tk.StringVar(value="100%")
         self.show_original = tk.BooleanVar(value=True)
         self.status = tk.StringVar(value="尚未開始")
         self.speaker_choice = tk.StringVar(value="")
@@ -53,6 +55,7 @@ class App:
         )
         self._build_controls(self.overlay.controls)
         self._poll_status()
+        self.root.after(100, self.start)
 
     def _build_controls(self, parent: tk.Frame) -> None:
         speakers = list_speakers()
@@ -66,34 +69,40 @@ class App:
         top = tk.Frame(parent, bg=theme.PANEL)
         top.pack(fill="x", padx=16, pady=(12, 6))
         ttk.Label(top, text="播放裝置", style="Dark.TLabel").pack(side="left")
-        ttk.Combobox(
+        speaker_box = ttk.Combobox(
             top,
             textvariable=self.speaker_choice,
             values=speaker_names,
             state="readonly",
             style="Dark.TCombobox",
-        ).pack(side="left", fill="x", expand=True, padx=(10, 0))
+        )
+        speaker_box.pack(side="left", fill="x", expand=True, padx=(10, 0))
+        speaker_box.bind("<<ComboboxSelected>>", lambda _: self.restart())
 
         row = tk.Frame(parent, bg=theme.PANEL)
         row.pack(fill="x", padx=16, pady=6)
         ttk.Label(row, text="Whisper", style="Dark.TLabel").pack(side="left")
-        ttk.Combobox(
+        model_box = ttk.Combobox(
             row,
             textvariable=self.model_size,
             values=["tiny", "base", "small", "medium"],
             state="readonly",
             width=9,
             style="Dark.TCombobox",
-        ).pack(side="left", padx=(10, 18))
+        )
+        model_box.pack(side="left", padx=(10, 18))
+        model_box.bind("<<ComboboxSelected>>", lambda _: self.restart())
         ttk.Label(row, text="來源語言", style="Dark.TLabel").pack(side="left")
-        ttk.Combobox(
+        lang_box = ttk.Combobox(
             row,
             textvariable=self.language,
             values=list(SOURCE_LANGUAGES.keys()),
             state="readonly",
             width=6,
             style="Dark.TCombobox",
-        ).pack(side="left", padx=(10, 18))
+        )
+        lang_box.pack(side="left", padx=(10, 18))
+        lang_box.bind("<<ComboboxSelected>>", lambda _: self.restart())
         ttk.Label(row, text="字體", style="Dark.TLabel").pack(side="left")
         ttk.Button(
             row, text="A －", width=4, style="Ghost.TButton",
@@ -103,6 +112,16 @@ class App:
         ttk.Button(
             row, text="A ＋", width=4, style="Ghost.TButton",
             command=lambda: self._adjust_font(2),
+        ).pack(side="left", padx=(4, 18))
+        ttk.Label(row, text="透明度", style="Dark.TLabel").pack(side="left")
+        ttk.Button(
+            row, text="－", width=3, style="Ghost.TButton",
+            command=lambda: self._adjust_alpha(-0.05),
+        ).pack(side="left", padx=(10, 4))
+        ttk.Label(row, textvariable=self.alpha_label, style="Dark.TLabel", width=4).pack(side="left")
+        ttk.Button(
+            row, text="＋", width=3, style="Ghost.TButton",
+            command=lambda: self._adjust_alpha(0.05),
         ).pack(side="left", padx=(4, 18))
         tk.Checkbutton(
             row,
@@ -125,19 +144,17 @@ class App:
             actions,
             textvariable=self.status,
             style="Status.TLabel",
-            wraplength=620,
+            wraplength=860,
         ).pack(side="left", fill="x", expand=True)
-        self.stop_btn = ttk.Button(
-            actions, text="停止", command=self.stop, state="disabled", style="Stop.TButton"
-        )
-        self.stop_btn.pack(side="right", padx=(8, 0))
-        self.start_btn = ttk.Button(
-            actions, text="開始翻譯", command=self.start, style="Accent.TButton"
-        )
-        self.start_btn.pack(side="right")
 
     def _adjust_font(self, delta: int) -> None:
         self.font_size.set(min(48, max(18, self.font_size.get() + delta)))
+
+    def _adjust_alpha(self, delta: float) -> None:
+        value = round(min(1.0, max(0.3, self.alpha.get() + delta)), 2)
+        self.alpha.set(value)
+        self.alpha_label.set(f"{int(value * 100)}%")
+        self.overlay.set_alpha(value)
 
     def start(self) -> None:
         if self.running:
@@ -160,8 +177,6 @@ class App:
             return
 
         self.running = True
-        self.start_btn.config(state="disabled")
-        self.stop_btn.config(state="normal")
         threading.Thread(target=self._worker, daemon=True).start()
         self.overlay.set_state("running")
         self.status.set(f"正在聽「{used}」的系統聲音")
@@ -175,10 +190,12 @@ class App:
         self.overlay.clear()
         self._clear_queue(self.audio_queue)
         self._clear_queue(self.text_queue)
-        self.start_btn.config(state="normal")
-        self.stop_btn.config(state="disabled")
         self.overlay.set_state("idle")
         self.status.set("已停止")
+
+    def restart(self) -> None:
+        self.stop()
+        self.start()
 
     def _worker(self) -> None:
         while self.running:

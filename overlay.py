@@ -18,6 +18,8 @@ HISTORY_LIMIT = 10
 GRIP = 5
 MIN_WIDTH = 520
 MIN_HEIGHT = 360
+WINDOW_ALPHA = 1.0
+TRANSPARENT_KEY = "#010101"
 
 
 class SubtitleOverlay:
@@ -41,13 +43,17 @@ class SubtitleOverlay:
         self.history: deque[tuple[str, str]] = deque(maxlen=HISTORY_LIMIT)
         self._drag_x = 0
         self._drag_y = 0
+        self._chrome_visible = False
+        self._hide_job: str | None = None
+        self._grips: list[tk.Frame] = []
 
         self.root.overrideredirect(True)
         self.root.attributes("-topmost", True)
+        self.root.attributes("-alpha", WINDOW_ALPHA)
+        self.root.attributes("-transparentcolor", TRANSPARENT_KEY)
         self.root.configure(
-            bg=theme.BG,
-            highlightbackground=theme.BORDER,
-            highlightthickness=1,
+            bg=TRANSPARENT_KEY,
+            highlightthickness=0,
         )
 
         screen_w = self.root.winfo_screenwidth()
@@ -58,7 +64,8 @@ class SubtitleOverlay:
         y = max(20, screen_h - height - 50)
         self.root.geometry(f"{width}x{height}+{x}+{y}")
 
-        header = tk.Frame(self.root, bg=theme.HEADER)
+        self._top_bar = tk.Frame(self.root, bg=theme.BORDER)
+        header = tk.Frame(self._top_bar, bg=theme.HEADER)
         header.pack(fill="x")
 
         self.status_dot = tk.Canvas(
@@ -105,18 +112,19 @@ class SubtitleOverlay:
         self.close_btn.bind("<Enter>", lambda _: self.close_btn.config(fg=theme.DANGER))
         self.close_btn.bind("<Leave>", lambda _: self.close_btn.config(fg=theme.MUTED))
 
-        tk.Frame(self.root, bg=theme.BORDER, height=1).pack(fill="x")
+        tk.Frame(self._top_bar, bg=theme.BORDER, height=1).pack(fill="x")
 
-        self.controls = tk.Frame(self.root, bg=theme.PANEL)
-        self.controls.pack(fill="x", side="bottom")
-        tk.Frame(self.root, bg=theme.BORDER, height=1).pack(fill="x", side="bottom")
+        self._bottom_bar = tk.Frame(self.root, bg=theme.BORDER)
+        tk.Frame(self._bottom_bar, bg=theme.BORDER, height=1).pack(fill="x")
+        self.controls = tk.Frame(self._bottom_bar, bg=theme.PANEL)
+        self.controls.pack(fill="x")
 
-        chat_area = tk.Frame(self.root, bg=theme.BG)
-        chat_area.pack(fill="both", expand=True)
+        self._chat_area = tk.Frame(self.root, bg=TRANSPARENT_KEY)
+        self._chat_area.pack(fill="both", expand=True)
 
         self.chat = tk.Text(
-            chat_area,
-            bg=theme.BG,
+            self._chat_area,
+            bg=TRANSPARENT_KEY,
             fg=theme.TEXT,
             relief="flat",
             borderwidth=0,
@@ -141,7 +149,6 @@ class SubtitleOverlay:
         self.chat.tag_configure(
             "chinese",
             foreground=theme.TEXT,
-            background=theme.BUBBLE,
             lmargin1=10,
             lmargin2=10,
             rmargin=10,
@@ -160,6 +167,8 @@ class SubtitleOverlay:
             widget.bind("<Button-1>", self._start_drag)
             widget.bind("<B1-Motion>", self._on_drag)
 
+        self.root.bind("<Enter>", self._on_enter)
+        self.root.bind("<Leave>", self._on_leave)
         self._build_grips()
         self.root.update_idletasks()
         self._apply_window_style()
@@ -181,10 +190,11 @@ class SubtitleOverlay:
             ("se", {"relx": 1, "rely": 1, "width": GRIP * 3, "height": GRIP * 3, "anchor": "se"}, "size_nw_se"),
         )
         for edge, place_args, cursor in specs:
-            grip = tk.Frame(self.root, bg=theme.BORDER, cursor=cursor)
+            grip = tk.Frame(self.root, bg=TRANSPARENT_KEY, cursor=cursor)
             grip.place(**place_args)
             grip.bind("<Button-1>", lambda event, e=edge: self._start_resize(event, e))
             grip.bind("<B1-Motion>", self._on_resize)
+            self._grips.append(grip)
 
     def _start_resize(self, event, edge: str) -> None:
         self._resize_edge = edge
@@ -225,6 +235,43 @@ class SubtitleOverlay:
         """idle / running / error 對應標題列的狀態燈顏色。"""
         colors = {"idle": theme.MUTED, "running": theme.OK, "error": theme.DANGER}
         self.status_dot.itemconfig(self._dot, fill=colors.get(state, theme.MUTED))
+
+    def set_alpha(self, alpha: float) -> None:
+        self.root.attributes("-alpha", alpha)
+
+    def _on_enter(self, _event=None) -> None:
+        if self._hide_job is not None:
+            self.root.after_cancel(self._hide_job)
+            self._hide_job = None
+        if not self._chrome_visible:
+            self._top_bar.pack(fill="x", side="top", before=self._chat_area)
+            self._bottom_bar.pack(fill="x", side="bottom", before=self._chat_area)
+            for grip in self._grips:
+                grip.config(bg=theme.BORDER)
+            self._chrome_visible = True
+
+    def _on_leave(self, _event=None) -> None:
+        if self._hide_job is not None:
+            self.root.after_cancel(self._hide_job)
+        self._hide_job = self.root.after(250, self._check_hide)
+
+    def _check_hide(self) -> None:
+        self._hide_job = None
+        px, py = self.root.winfo_pointerxy()
+        x = self.root.winfo_rootx()
+        y = self.root.winfo_rooty()
+        w = self.root.winfo_width()
+        h = self.root.winfo_height()
+        if x <= px <= x + w and y <= py <= y + h:
+            return
+        if self.root.winfo_containing(px, py) is not None:
+            return
+        if self._chrome_visible:
+            self._top_bar.pack_forget()
+            self._bottom_bar.pack_forget()
+            for grip in self._grips:
+                grip.config(bg=TRANSPARENT_KEY)
+            self._chrome_visible = False
 
     def _start_drag(self, event) -> None:
         self._drag_x = event.x_root - self.root.winfo_x()
