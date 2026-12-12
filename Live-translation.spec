@@ -3,7 +3,7 @@
 
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [("glossary/kamitsubaki.json", "glossary")]
 binaries = []
 hiddenimports = ["soundcard", "numpy", "faster_whisper", "ctranslate2", "av"]
 

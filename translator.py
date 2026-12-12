@@ -10,6 +10,8 @@ import urllib.error
 from collections import deque
 from pathlib import Path
 
+import glossary
+
 OLLAMA_URL = "http://127.0.0.1:11434"
 MODEL = "qwen3:8b"
 REQUEST_TIMEOUT = 120
@@ -94,6 +96,11 @@ class Translator:
 
     def __init__(self):
         self.history: deque[tuple[str, str]] = deque(maxlen=DISPLAY_HISTORY_LIMIT)
+        self.system_prompt = (
+            SYSTEM_PROMPT
+            + "\n5. corrected_source 必須維持原本的語言（英文仍是英文、日文仍是日文），只修正錯字與名稱，不可翻譯成中文；zh_tw 才是繁體中文譯文。\n6. 遇到下列術語時，corrected_source 使用表中的原文寫法，zh_tw 直接寫表中的譯名，不要夾雜英文或拼音。\n術語表：\n"
+            + glossary.correction_text()
+        )
 
     def reset(self) -> None:
         self.history.clear()
@@ -119,7 +126,7 @@ class Translator:
             {
                 "model": MODEL,
                 "messages": [
-                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {"role": "system", "content": self.system_prompt},
                     {"role": "user", "content": user_content},
                 ],
                 "stream": False,

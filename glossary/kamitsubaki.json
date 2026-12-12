@@ -40,7 +40,6 @@
     {"category": "member", "ja": "PALOW.", "reading": "パロウ", "zh_tw": "PALOW.", "aliases": ["palow"], "status": "official", "note": "插畫家／角色設計師，負責花譜與理芽的角色設計，也是《神椿市建設中。》角色設計。"},
     {"category": "member", "ja": "月島総記", "reading": "ツキシマソウキ", "zh_tw": "月島總記", "aliases": ["つきしまそうき"], "status": "official", "note": "《神椿市建設中。》世界觀設定、監修與原作劇本。"},
     {"category": "member", "ja": "柿本広大", "reading": "カキモトコウダイ", "zh_tw": "柿本廣大", "aliases": ["かきもとこうだい"], "status": "suggested", "note": "《神椿市建設中。》動畫導演、系列構成、音響監督。"},
-
     {"category": "group", "ja": "V.W.P", "reading": "ブイダブリューピー", "zh_tw": "V.W.P", "aliases": ["Virtual Witch Phenomenon", "VWP", "ヴイダブリューピー", "電脳の魔女"], "status": "official", "note": "Virtual Witch Phenomenon，2021 年 3 月結成，由花譜、理芽、春猿火、ヰ世界情緒、幸祜五位「電腦魔女」組成。"},
     {"category": "group", "ja": "Albemuth", "reading": "アルブムス", "zh_tw": "Albemuth", "aliases": ["アルブムス"], "status": "official", "note": "雙人組合，成員為存流與明透。"},
     {"category": "group", "ja": "VALIS", "reading": "ヴァリス", "zh_tw": "VALIS", "aliases": ["ヴァリス"], "status": "official", "note": "五人組虛擬女團，隸屬 SINSEKAI RECORD。"},
@@ -55,8 +54,8 @@
 
     {"category": "character", "ja": "森先化歩", "reading": "モリサキカフ", "zh_tw": "森先化歩", "aliases": ["化歩", "かふ", "カフ", "森先", "モリサキ"], "status": "official", "note": "《神椿市建設中。》主角，零番街的魔女之女，聲優花譜。"},
     {"category": "character", "ja": "谷置狸眼", "reading": "タニオキリメ", "zh_tw": "谷置狸眼", "aliases": ["狸眼", "りめ", "谷置"], "status": "official", "note": "魔女之女之一，壹番街出身，聲優理芽。"},
-    {"category": "character", "ja": "朝主派流", "reading": "アサヌシハル", "zh_tw": "朝主派流", "aliases": ["派流", "はる", "朝主"], "status": "official", "note": "魔女之女之一，貳番街出身，聲優春猿火。"},
-    {"category": "character", "ja": "夜河世界", "reading": "ヨルカワセカイ", "zh_tw": "夜河世界", "aliases": ["世界", "せかい", "夜河"], "status": "official", "note": "魔女之女之一，參番街出身，擁有預知未來的能力，聲優ヰ世界情緒。"},
+    {"category": "character", "ja": "朝主派流", "reading": "アサヌシハル", "zh_tw": "朝主派流", "aliases": ["Haru", "派流", "はる", "朝主"], "status": "official", "note": "魔女之女之一，貳番街出身，聲優春猿火。"},
+    {"category": "character", "ja": "夜河世界", "reading": "ヨルカワセカイ", "zh_tw": "夜河世界", "aliases": ["Sekai", "SEKAI", "世界", "せかい", "夜河"], "status": "official", "note": "魔女之女之一，參番街出身，擁有預知未來的能力，聲優ヰ世界情緒。"},
     {"category": "character", "ja": "輪廻此処", "reading": "リンネココ", "zh_tw": "輪廻此處", "aliases": ["此処", "ここ", "輪廻"], "status": "official", "note": "魔女之女之一，肆番街出身，失去過去記憶，聲優幸祜。"},
     {"category": "character", "ja": "天祢亜留", "reading": "アマネアル", "zh_tw": "天祢亞留", "aliases": ["亜留", "あある"], "status": "official", "note": "ヰ世界救済教團的教徒兼魔女候補，聲優存流。"},
     {"category": "character", "ja": "地邑阿栖", "reading": "チムラアス", "zh_tw": "地邑阿棲", "aliases": ["阿栖", "あす"], "status": "official", "note": "ヰ世界救済教團的教徒，亞留的妹分，聲優明透。"},

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from faster_whisper import WhisperModel
 
+import glossary
 from paths import app_dir
 from translator import Translator, check_ollama_ready
 
@@ -26,6 +27,7 @@ class TranslateEngine:
             download_root=str(model_dir),
         )
         self._translator = Translator()
+        self._whisper_prompt = glossary.whisper_prompt()
 
     def transcribe_and_translate(self, audio_16k) -> tuple[str, str]:
         segments, info = self._model.transcribe(
@@ -33,6 +35,7 @@ class TranslateEngine:
             language=self.source_language,
             vad_filter=True,
             without_timestamps=True,
+            initial_prompt=self._whisper_prompt,
         )
         original = "".join(seg.text for seg in segments).strip()
         if not original:
