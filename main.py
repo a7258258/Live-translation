@@ -9,7 +9,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 
 import theme
-from audio_capture import LoopbackCapture, list_speakers
+from audio_capture import LoopbackCapture, default_speaker_name, list_speakers
 from engine import TranslateEngine
 from overlay import SubtitleOverlay
 
@@ -57,7 +57,10 @@ class App:
     def _build_controls(self, parent: tk.Frame) -> None:
         speakers = list_speakers()
         speaker_names = [name for _, name in speakers]
-        if speaker_names:
+        default_name = default_speaker_name()
+        if default_name in speaker_names:
+            self.speaker_choice.set(default_name)
+        elif speaker_names:
             self.speaker_choice.set(speaker_names[0])
 
         top = tk.Frame(parent, bg=theme.PANEL)

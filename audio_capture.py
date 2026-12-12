@@ -10,7 +10,7 @@ import soundcard as sc
 
 CAPTURE_RATE = 16000
 CHUNK_SECONDS = 4.0
-SILENCE_RMS = 0.008
+SILENCE_RMS = 0.001
 
 
 class LoopbackCapture:
@@ -62,3 +62,8 @@ class LoopbackCapture:
 def list_speakers() -> list[tuple[str, str]]:
     """回傳 (id, name)，給控制面板選裝置用。"""
     return [(sp.id, sp.name) for sp in sc.all_speakers()]
+
+
+def default_speaker_name() -> str:
+    """回傳系統目前預設播放裝置的名稱。"""
+    return sc.default_speaker().name
